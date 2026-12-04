@@ -138,6 +138,21 @@ Continuos integration settings:
 - **ci_exec_test_init:** Run 'init --clean' before each test suite (true/false).
 - **ci_exec_revert:** Revert deploy automatically on fail (true/false).
 - **ci_static_assets_location:** Location where the static assets should be published (e.g. storage bucket).
+- **taito_ci_pull_docker_cache:** Reuse Docker layers of earlier builds (true/false). Default value: true.
+
+Docker build settings (see [Docker layer caching](06-continuous-integration-and-delivery.md#docker-layer-caching)):
+
+- **taito_docker_build_mode:** `two-step` (default) or `bake`. The rest of the settings apply only to `bake`.
+- **taito_docker_cache:** Cache backend: `registry`, `gha`, `builder` or `none`. Default value: `registry` on CI if `taito_ci_pull_docker_cache` is not `false`, otherwise `none`.
+- **taito_docker_cache_write:** Write the `registry` or `gha` cache, not just read it (true/false). Default value: true. Has no effect on the `builder` cache.
+- **taito_docker_cache_branch:** Branch name used in registry cache tags. Default value: the environment branch.
+- **taito_docker_cache_fallback_branch:** Branch whose registry cache is also read, for example `dev`.
+- **taito_docker_builder:** Name of the buildx builder. Default value: the current builder.
+- **taito_docker_builder_driver:** Create `taito_docker_builder` with this driver if it does not exist: `docker-container` or `remote`.
+- **taito_docker_builder_endpoint:** BuildKit endpoint for the `remote` driver, for example `unix:///run/buildkit/buildkitd.sock`.
+- **taito_docker_output:** `push` or `load` for the runtime image. Default value: `push` on CI, `load` when the image is needed locally.
+- **taito_docker_push_builder:** Also push the builder image as `<image>-builder:<tag>` (true/false). Default value: false. Not supported with the `local` container registry provider.
+- **taito_docker_build_extra_args:** Extra arguments for `docker buildx bake`, for example `--set *.args.CACHE_BUST=2026-12`.
 
 ### Plugin specific settings
 
