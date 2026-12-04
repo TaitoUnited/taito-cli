@@ -77,7 +77,7 @@ taito_docker_builder_endpoint=unix:///path/to/buildkitd.sock
 
 Things to consider:
 
-- **Cache trust:** if production promotes images from a branch whose builds read the same cache, set `taito_docker_cache_write=false` for pull request builds. With Blacksmith, use its branch protection setting instead.
+- **Cache trust:** if production promotes images from a branch whose builds read the same cache, keep untrusted builds such as pull requests from writing to it. With `registry` and `gha` caches, set `taito_docker_cache_write=false` for those builds. A persistent builder (`builder` cache) always updates its own cache, so use a separate builder for untrusted builds, or a provider setting such as Blacksmith's branch protection.
 - **Freshness:** cached `apt-get` and `apk` layers never get security updates. Rebuild them periodically, for example with `taito_docker_build_extra_args="--set *.args.CACHE_BUST=2026-12"` and a matching `ARG CACHE_BUST` in the Dockerfile.
 - **Cache mounts:** `RUN --mount=type=cache` contents persist only with the `builder` cache.
 - **Dockerfiles:** install production dependencies from the lockfile in their own stage, so that the layers keep the same digest and are not uploaded again on every build.
