@@ -5,7 +5,6 @@ function docker::build () {
   : "${taito_container_registry:?}"
   : "${taito_target_env:?}"
 
-  # REFACTOR: duplicate code with docker::push and docker::package
   local name=${taito_target:?Target not given}
   local image_tag=${1:-dry-run}
   if [[ ${taito_docker_new_params:-} == "true" ]]; then
@@ -34,15 +33,6 @@ function docker::build () {
     local dockertarget_option="--target ${dockertarget}"
   fi
 
-  if [[ ${image_path} == "" ]]; then
-    local image_path="${taito_container_registry}"
-  fi
-
-  local path_suffix=""
-  if [[ ${name} != "." ]]; then
-    path_suffix="/${name}"
-  fi
-
   if [[ -z "${dockerfile}" ]]; then
     if [[ -f "${service_dir}/Dockerfile.build" ]]; then
       dockerfile="Dockerfile.build"
@@ -64,15 +54,11 @@ function docker::build () {
     return
   fi
 
-  local prefix="${image_path}${path_suffix}"
-  local image="${prefix}:${image_tag}"
-  local image_untested="${image}-untested"
-  local image_latest="${prefix}:latest"
-  local image_builder="${prefix}-builder:latest"
-  local image_builder_tagged="${prefix}-builder:${image_tag}"
-  local image_builder_local="${taito_project}-${name}-builder:latest"
-  local image_builder_local_tagged="${taito_project}-${name}-builder:${image_tag}"
-  local image_tester="${taito_project}-${name}-tester:latest"
+  # shellcheck disable=SC2034 # Not every name is used here
+  local prefix image image_untested image_latest image_builder \
+    image_builder_tagged image_builder_local image_builder_local_tagged \
+    image_tester
+  docker::set_image_names "${name}" "${image_tag}" "${image_path}"
 
   # Check if images already exist
   if [[ ! -f ./taitoflag_images_exist ]] && docker manifest inspect "${image}" &> /dev/null; then
