@@ -10,7 +10,7 @@ name=${taito_target:?Target not given}
 image_tag=${1:?Image tag not given}
 image_path=${2}
 
-image="" # Set by docker::set_image_names
+image="" image_untested="" # Set by docker::set_image_names
 docker::set_image_names "${name}" "${image_tag}" "${image_path}"
 
 echo "image: ${image}"
@@ -26,7 +26,12 @@ elif taito::is_current_target_of_type container; then
     (taito::executing_start; docker load --input "${name}.docker")
   fi
   echo "Push ${image}"
-  docker::image_push "${image}"
+  if docker::is_bake_mode && [[ ! -f "${name}.docker" ]] &&
+     [[ ${taito_container_registry_provider:-} != "local" ]]; then
+    docker::image_retag "${image_untested}" "${image}"
+  else
+    docker::image_push "${image}"
+  fi
 fi
 
 taito::call_next "${@}"

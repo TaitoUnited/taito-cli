@@ -91,10 +91,18 @@ function docker::push () {
        ([[ ${taito_mode:-} != "ci" ]] || [[ ${ci_exec_build:-} == "true" ]])
     then
       echo "- Pushing images"
-      if [[ ${push_only_builder} == false ]]; then
+      if docker::is_bake_mode; then
+        if [[ ${push_only_builder} == false ]]; then
+          docker::push_once "${image_untested}"
+        fi
+        if [[ ${taito_docker_push_builder:-} == "true" ]]; then
+          docker::push_once "${image_builder_tagged}"
+        fi
+      elif [[ ${push_only_builder} == false ]]; then
         docker::image_push "${image_untested}"
       fi
-      if [[ ${taito_container_registry_provider:-} != "local" ]]; then
+      if [[ ${taito_container_registry_provider:-} != "local" ]] &&
+         ! docker::is_bake_mode; then
         if [[ $taito_ci_pull_docker_cache != "false" ]]; then
           docker::image_push "${image_builder}"
           docker::image_push "${image_latest}"
@@ -105,10 +113,13 @@ function docker::push () {
     fi
     if [[ ${version} ]] && [[ ${push_only_builder} == false ]]; then
       echo "- Tagging an existing image with semantic version ${version}"
-      (
+      if docker::is_bake_mode &&
+         [[ ${taito_container_registry_provider:-} != "local" ]]; then
+        docker::image_retag "${image_untested}" "${prefix}:${version}"
+      else
         (taito::executing_start; docker image tag "${image}" "${prefix}:${version}")
         docker::image_push "${prefix}:${version}"
-      )
+      fi
     fi
   fi
 }
