@@ -115,7 +115,13 @@ function docker::push () {
       echo "- Tagging an existing image with semantic version ${version}"
       if docker::is_bake_mode &&
          [[ ${taito_container_registry_provider:-} != "local" ]]; then
-        docker::image_retag "${image_untested}" "${prefix}:${version}"
+        # Without a new build, only the released image is guaranteed to exist
+        local version_source=${image}
+        if [[ ! -f ./taitoflag_images_exist ]] &&
+           { [[ ${taito_mode:-} != "ci" ]] || [[ ${ci_exec_build:-} == "true" ]]; }; then
+          version_source=${image_untested}
+        fi
+        docker::image_retag "${version_source}" "${prefix}:${version}"
       else
         (taito::executing_start; docker image tag "${image}" "${prefix}:${version}")
         docker::image_push "${prefix}:${version}"

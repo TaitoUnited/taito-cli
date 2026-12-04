@@ -65,6 +65,12 @@ function docker::bake_config () {
   esac
 
   # Load the builder image only for tests, packaging and image files
+  if [[ ${taito_docker_push_builder:-} == "true" ]] &&
+     [[ ${taito_container_registry_provider:-} == "local" ]]; then
+    echo "ERROR: taito_docker_push_builder is not supported with the local container registry provider."
+    exit 1
+  fi
+
   docker_builder_output=none
   if [[ ${ci_exec_test:-} != "false" ]] ||
      [[ ${taito_mode:-} != "ci" ]] ||
@@ -210,6 +216,13 @@ function docker::bake_build () {
 
   local extra_args
   read -r -a extra_args <<< "${taito_docker_build_extra_args:-}"
+
+  # Forget earlier pushes of the tags that this build replaces
+  if [[ -f ./taitoflag_images_pushed ]]; then
+    grep -vxF -e "${image_untested}" -e "${image_builder_tagged}" \
+      ./taitoflag_images_pushed > ./taitoflag_images_pushed.tmp || :
+    mv ./taitoflag_images_pushed.tmp ./taitoflag_images_pushed
+  fi
 
   docker::ensure_builder
   (

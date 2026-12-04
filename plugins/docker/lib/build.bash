@@ -138,6 +138,7 @@ function docker::build () {
             docker image tag "${image_builder_tagged}" "${image_tester}"
           )
         else
+          docker::map_shared_dir "${service_dir}"
           docker::bake_build builder
         fi
       fi
@@ -145,19 +146,7 @@ function docker::build () {
       # Image does not exist. Build it.
       echo "- Building image"
 
-      if [[ -d "./shared" ]]; then
-        shared_dest="${service_dir}/shared"
-        if [[ -L "${service_dir}/src/shared" ]]; then
-          shared_dest="${service_dir}/src/shared"
-        fi
-        if [[ -L "${shared_dest}" ]]; then
-          rm -rf "${shared_dest}"
-        fi
-        if [[ ! -f "${shared_dest}" ]] && [[ ! -d "${shared_dest}" ]]; then
-          echo "Mapping ./shared to ${shared_dest}"
-          cp -r ./shared "${shared_dest}"
-        fi
-      fi
+      docker::map_shared_dir "${service_dir}"
 
       if docker::is_bake_mode; then
         docker::bake_build runtime
@@ -221,6 +210,25 @@ function docker::build () {
         pwd
         ls *.docker
       )
+    fi
+  fi
+}
+
+# Copies ./shared into the service directory, replacing a shared symlink
+function docker::map_shared_dir () {
+  local service_dir=$1
+  local shared_dest
+  if [[ -d "./shared" ]]; then
+    shared_dest="${service_dir}/shared"
+    if [[ -L "${service_dir}/src/shared" ]]; then
+      shared_dest="${service_dir}/src/shared"
+    fi
+    if [[ -L "${shared_dest}" ]]; then
+      rm -rf "${shared_dest}"
+    fi
+    if [[ ! -f "${shared_dest}" ]] && [[ ! -d "${shared_dest}" ]]; then
+      echo "Mapping ./shared to ${shared_dest}"
+      cp -r ./shared "${shared_dest}"
     fi
   fi
 }

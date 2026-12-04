@@ -26,8 +26,10 @@ elif taito::is_current_target_of_type container; then
     (taito::executing_start; docker load --input "${name}.docker")
   fi
   echo "Push ${image}"
+  # A load-only bake build leaves the image locally, so push it as before
   if docker::is_bake_mode && [[ ! -f "${name}.docker" ]] &&
-     [[ ${taito_container_registry_provider:-} != "local" ]]; then
+     [[ ${taito_container_registry_provider:-} != "local" ]] &&
+     ! docker image inspect "${image}" &> /dev/null; then
     docker::image_retag "${image_untested}" "${image}"
   else
     docker::image_push "${image}"
