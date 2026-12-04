@@ -60,6 +60,12 @@ function docker::build () {
     image_tester
   docker::set_image_names "${name}" "${image_tag}" "${image_path}"
 
+  # shellcheck disable=SC2034 # Used by docker::bake_build
+  local docker_cache docker_output docker_builder_output
+  if docker::is_bake_mode; then
+    docker::bake_config
+  fi
+
   # Check if images already exist
   if [[ ! -f ./taitoflag_images_exist ]] && docker manifest inspect "${image}" &> /dev/null; then
     echo "Image ${image} already exists on registry"
@@ -98,6 +104,10 @@ function docker::build () {
         (
           set +e
           taito::executing_start;
+          if docker::is_bake_mode; then
+            docker::image_pull "${image}"
+            exit
+          fi
           docker::image_pull "${image}" && \
           docker::image_pull "${image_builder}" && \
           docker image tag "${image_builder}" "${image_builder_local}"
@@ -116,25 +126,31 @@ function docker::build () {
           sleep 30
         fi
       done
+
+      # In bake mode, get the builder image only if tests or packaging need it
+      if docker::is_bake_mode && [[ ${docker_builder_output} == "load" ]]; then
+        if [[ ${taito_docker_push_builder:-} == "true" ]]; then
+          docker::image_pull "${image_builder_tagged}"
+          (
+            taito::executing_start
+            docker image tag "${image_builder_tagged}" "${image_builder_local}"
+            docker image tag "${image_builder_tagged}" "${image_builder_local_tagged}"
+            docker image tag "${image_builder_tagged}" "${image_tester}"
+          )
+        else
+          docker::map_shared_dir "${service_dir}"
+          docker::bake_build builder
+        fi
+      fi
     else
       # Image does not exist. Build it.
       echo "- Building image"
 
-      if [[ -d "./shared" ]]; then
-        shared_dest="${service_dir}/shared"
-        if [[ -L "${service_dir}/src/shared" ]]; then
-          shared_dest="${service_dir}/src/shared"
-        fi
-        if [[ -L "${shared_dest}" ]]; then
-          rm -rf "${shared_dest}"
-        fi
-        if [[ ! -f "${shared_dest}" ]] && [[ ! -d "${shared_dest}" ]]; then
-          echo "Mapping ./shared to ${shared_dest}"
-          cp -r ./shared "${shared_dest}"
-        fi
-      fi
+      docker::map_shared_dir "${service_dir}"
 
-      (
+      if docker::is_bake_mode; then
+        docker::bake_build runtime
+      else (
         # Pull latest builder and production image to be used as cache
         cache_from_builder=""
         cache_from_latest=""
@@ -183,6 +199,7 @@ function docker::build () {
           --tag "${image_latest}" \
           "${build_context}"
       )
+      fi
     fi
     if [[ ${save_image} == "true" ]]; then
       (
@@ -193,6 +210,25 @@ function docker::build () {
         pwd
         ls *.docker
       )
+    fi
+  fi
+}
+
+# Copies ./shared into the service directory, replacing a shared symlink
+function docker::map_shared_dir () {
+  local service_dir=$1
+  local shared_dest
+  if [[ -d "./shared" ]]; then
+    shared_dest="${service_dir}/shared"
+    if [[ -L "${service_dir}/src/shared" ]]; then
+      shared_dest="${service_dir}/src/shared"
+    fi
+    if [[ -L "${shared_dest}" ]]; then
+      rm -rf "${shared_dest}"
+    fi
+    if [[ ! -f "${shared_dest}" ]] && [[ ! -d "${shared_dest}" ]]; then
+      echo "Mapping ./shared to ${shared_dest}"
+      cp -r ./shared "${shared_dest}"
     fi
   fi
 }
