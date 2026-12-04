@@ -54,7 +54,6 @@ function docker::push () {
   : "${taito_project_path:?}"
   : "${taito_container_registry:?}"
 
-  # REFACTOR: duplicate code with docker::build and docker::package
   local name=${taito_target:?Target not given}
   local image_tag=${1:?Image tag not given}
   if [[ ${taito_docker_new_params:-} == "true" ]]; then
@@ -76,22 +75,13 @@ function docker::push () {
     push_only_builder=true
   fi
 
-  local path_suffix=""
-  if [[ ${name} != "." ]]; then
-    path_suffix="/${name}"
-  fi
-
-  if [[ ${image_path} == "" ]]; then
-    image_path="${taito_container_registry}"
-  fi
-
   local version=$(cat "${taito_project_path}/taitoflag_version" 2> /dev/null)
 
-  local prefix="${image_path}${path_suffix}"
-  local image="${prefix}:${image_tag}"
-  local image_untested="${image}-untested"
-  local image_latest="${prefix}:latest"
-  local image_builder="${prefix}-builder:latest"
+  # shellcheck disable=SC2034 # Not every name is used here
+  local prefix image image_untested image_latest image_builder \
+    image_builder_tagged image_builder_local image_builder_local_tagged \
+    image_tester
+  docker::set_image_names "${name}" "${image_tag}" "${image_path}"
 
   if [[ ${taito_targets:-} != *"${name}"* ]]; then
     echo "ERROR: ${name} not included in taito_targets"
@@ -127,7 +117,6 @@ function docker::package () {
   : "${taito_project_path:?}"
   : "${taito_container_registry:?}"
 
-  # REFACTOR: duplicate code with docker::build and docker::push
   local name=${taito_target:?Target not given}
   local image_tag=${1:?Image tag not given}
   if [[ ${taito_docker_new_params:-} == "true" ]]; then
@@ -140,18 +129,11 @@ function docker::package () {
     local image_path=${2}
   fi
 
-  local path_suffix=""
-  if [[ ${name} != "." ]]; then
-    path_suffix="/${name}"
-  fi
-
-  if [[ ${image_path} == "" ]]; then
-    image_path="${taito_container_registry}"
-  fi
-
-  local prefix="${image_path}${path_suffix}"
-  local image="${prefix}:${image_tag}"
-  local image_untested="${image}-untested"
+  # shellcheck disable=SC2034 # Not every name is used here
+  local prefix image image_untested image_latest image_builder \
+    image_builder_tagged image_builder_local image_builder_local_tagged \
+    image_tester
+  docker::set_image_names "${name}" "${image_tag}" "${image_path}"
 
   # TODO: how to avoid hard coded base href? Perhaps does not matter, since you
   # can hard code base href in container implementation if it becomes a problem.

@@ -10,17 +10,8 @@ name=${taito_target:?Target not given}
 image_tag=${1:?Image tag not given}
 image_path=${2}
 
-path_suffix=""
-if [[ ${name} != "." ]]; then
-  path_suffix="/${name}"
-fi
-
-if [[ ${image_path} == "" ]]; then
-  image_path="${taito_container_registry}"
-fi
-
-prefix="${image_path}${path_suffix}"
-image="${prefix}:${image_tag}"
+image="" # Set by docker::set_image_names
+docker::set_image_names "${name}" "${image_tag}" "${image_path}"
 
 echo "image: ${image}"
 
