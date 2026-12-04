@@ -104,10 +104,11 @@ function docker::ensure_builder () {
         exit 1
         ;;
     esac
+    # A parallel artifact build may create the same builder at the same time
     (
       taito::executing_start
       docker buildx create --name "${builder}" --driver "${driver}" ${endpoint:+"${endpoint}"}
-    )
+    ) || docker buildx inspect "${builder}" &> /dev/null || exit 1
     if [[ ${docker_cache} == "builder" ]] && [[ ${driver} == "docker-container" ]]; then
       echo "NOTE: Builder '${builder}' was just created, so taito_docker_cache=builder has no cache to use yet."
     fi
