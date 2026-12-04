@@ -10,6 +10,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - Publish function packages and static assets also with the untested suffix on CI builds, as terraform deploy now uses it.
 - Set quota project not mandatory for gcp auth.
 - Add basic upcloud support.
+- Add opt-in `taito_docker_build_mode=bake` for Docker layer caching on ephemeral CI runners (registry, GitHub Actions or persistent builder cache).
 - Create dummy tls certificate on Kubernetes clusters.
 - Use Node.js 26 LTS.
 - Update dependencies.
